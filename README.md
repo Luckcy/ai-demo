@@ -83,3 +83,20 @@ npm run dev -- -p 3001
 **Day 2 写接口时找不到模块**
 
 Route Handler 文件路径必须是 `app/api/chat/route.ts`，导出的函数名是 `GET` / `POST`。
+
+flowchart LR
+  subgraph 浏览器端
+    UI["/chat 页面<br/>useState 存 messages / input / loading"] --> F["fetch(/api/chat)<br/>body: { messages: history }"]
+  end
+  subgraph 服务端
+    R["POST /api/chat<br/>force-dynamic"] --> K{"DEEPSEEK_API_KEY 存在？"}
+    K -->|"否"| E1["500 未配置"]
+    K -->|"是"| M["openai.chat.completions.create<br/>stream: true"]
+    M --> W["ReadableStream<br/>TextEncoder 逐段 enqueue"]
+  end
+  F -->|"POST JSON"| R
+  M -.->|"上游 401 / 429 / 异常"| E2["JSON 错误响应<br/>前端 throw 并显示"]
+  W -->|"text/plain 流"| D["res.body.getReader()<br/>TextDecoder 解码"]
+  D --> U["answer 累加<br/>setMessages 刷新气泡"]
+
+  

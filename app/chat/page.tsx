@@ -18,7 +18,7 @@ export default function ChatPage() {
     setMessages([...history, { role: "assistant", content: "正在思考..." }])
 
     try {
-      const res = await fetch("api/chat", {
+      const res = await fetch("/api/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

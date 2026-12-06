@@ -22,7 +22,7 @@ export async function POST(request: Request) {
             async start(controller) {
                 try {
                     for await (const chunk of stream) {
-                        const text = chunk.choices[0].delta.content;
+                        const text = chunk.choices[0]?.delta?.content;
                         if (text) controller.enqueue(encoder.encode(text));
                     }
                 } finally {
@@ -31,12 +31,6 @@ export async function POST(request: Request) {
             }
         })
         return new Response(reader, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
-        //     return Response.json({
-        //     ok: true,
-        //     service: "ai-demo",
-        //     time: new Date().toISOString(),
-        //     completion: stream,
-        // });
     }
     catch (error: any) {
         const status = (error as { status?: number }).status;
