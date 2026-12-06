@@ -99,4 +99,13 @@ flowchart LR
   W -->|"text/plain 流"| D["res.body.getReader()<br/>TextDecoder 解码"]
   D --> U["answer 累加<br/>setMessages 刷新气泡"]
 
-  
+**Day 4 手写Function Calling**
+flowchart TD
+  U["用户：武汉天气怎么样"] --> A["首轮 create<br/>messages + tools"]
+  A --> B{"tool_calls 里有 function？"}
+  B -->|"没有"| C["直接返回 content<br/>普通对话路径"]
+  B -->|"有"| D["JSON.parse(arguments)<br/>runTool 执行"]
+  D --> E["push assistant + tool_calls"]
+  E --> F["push role:tool + tool_call_id"]
+  F --> G["第二轮 create"]
+  G --> H["返回最终回答"]
