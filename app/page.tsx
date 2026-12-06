@@ -1,3 +1,5 @@
+import { link } from "fs";
+
 const steps = [
   {
     day: "Day 1",
@@ -8,6 +10,7 @@ const steps = [
     day: "Day 2",
     title: "流式对话",
     detail: "写 /api/chat，接通 DeepSeek，逐字输出",
+    link: "/chat",
   },
   {
     day: "Day 3",
@@ -65,9 +68,11 @@ export default function Home() {
       <section className="grid">
         {steps.map((step) => (
           <article className="card" key={step.day}>
-            <span className="tag">{step.day}</span>
-            <h2>{step.title}</h2>
-            <p>{step.detail}</p>
+            <a href={step.link || '#'} className="card-link" >
+              <span className="tag">{step.day}</span>
+              <h2>{step.title}</h2>
+              <p>{step.detail}</p>
+            </a>
           </article>
         ))}
       </section>
