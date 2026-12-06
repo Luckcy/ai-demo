@@ -109,3 +109,12 @@ flowchart TD
   E --> F["push role:tool + tool_call_id"]
   F --> G["第二轮 create"]
   G --> H["返回最终回答"]
+
+**Day 5 部署**
+npm run build
+npm start
+
+# SSH 隧道
+ssh -R 80:localhost:3000 nokey@localhost.run
+如果 localhost.run 连不上或很慢，换 pinggy，效果一样
+ssh -p 443 -R0:localhost:3000 a.pinggy.io
