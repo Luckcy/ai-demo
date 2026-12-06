@@ -16,11 +16,13 @@ const steps = [
     day: "Day 3",
     title: "多轮对话",
     detail: "messages 历史、loading、错误处理",
+    link: "/chat",
   },
   {
     day: "Day 4",
     title: "工具调用",
     detail: "手写 agent loop，完成 function calling",
+    link: "/tool",
   },
 ];
 
