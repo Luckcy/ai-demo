@@ -1,6 +1,8 @@
 # ai-demo
 
-第 1 周练习项目：Next.js 16 + DeepSeek，从流式对话到工具调用。
+第 1 周练习项目：Next.js 16 + 智谱FGLM-5.3-FLash，从流式对话到工具调用。
+- `/chat` 流式对话
+- `/tool` 手写Function Calling进行两轮调用+天气tool
 
 > 这个仓库刻意只搭了骨架：首页、健康检查接口、环境变量。聊天功能留给你在 Day 2 亲手实现。
 
@@ -51,6 +53,10 @@ app/
   page.tsx              首页（Server Component）
   globals.css           全局样式
   api/health/route.ts   健康检查（Route Handler 示例）
+  app/chat/page.tsx
+  app/tool/page.tsx
+  app/api/chat/route.ts
+  app/api/tool/route.ts
 .env.local.example      环境变量模板
 ```
 
@@ -84,6 +90,7 @@ npm run dev -- -p 3001
 
 Route Handler 文件路径必须是 `app/api/chat/route.ts`，导出的函数名是 `GET` / `POST`。
 
+```mermaid
 flowchart LR
   subgraph 浏览器端
     UI["/chat 页面<br/>useState 存 messages / input / loading"] --> F["fetch(/api/chat)<br/>body: { messages: history }"]
@@ -98,8 +105,10 @@ flowchart LR
   M -.->|"上游 401 / 429 / 异常"| E2["JSON 错误响应<br/>前端 throw 并显示"]
   W -->|"text/plain 流"| D["res.body.getReader()<br/>TextDecoder 解码"]
   D --> U["answer 累加<br/>setMessages 刷新气泡"]
+```
 
 **Day 4 手写Function Calling**
+```mermaid
 flowchart TD
   U["用户：武汉天气怎么样"] --> A["首轮 create<br/>messages + tools"]
   A --> B{"tool_calls 里有 function？"}
@@ -109,6 +118,7 @@ flowchart TD
   E --> F["push role:tool + tool_call_id"]
   F --> G["第二轮 create"]
   G --> H["返回最终回答"]
+```
 
 **Day 5 部署**
 npm run build
@@ -118,3 +128,5 @@ npm start
 ssh -R 80:localhost:3000 nokey@localhost.run
 如果 localhost.run 连不上或很慢，换 pinggy，效果一样
 ssh -p 443 -R0:localhost:3000 a.pinggy.io
+
+Docker:本地构建通过，尚未实际部署
