@@ -16,7 +16,7 @@ const steps = [
     day: "Day 3",
     title: "多轮对话",
     detail: "messages 历史、loading、错误处理",
-    link: "/chat",
+    link: "/rag",
   },
   {
     day: "Day 4",
