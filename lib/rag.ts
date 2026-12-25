@@ -5,6 +5,7 @@ export type Chunk = { id: string; text: string; source: string }
 const BASE = (process.env.DEEPSEEK_BASE_URL || "").trim().replace(/\/+$/, "");
 const KEY = (process.env.DEEPSEEK_API_KEY || "").trim();
 export function chunkDocument(text: string, source: string): Chunk[] {
+  // 文件切分
   const MAX = 500;
   let buffer = "";
   let chunks: Chunk[] = [];
@@ -21,6 +22,7 @@ export function chunkDocument(text: string, source: string): Chunk[] {
 }
 
 export async function embed(texts: string[]): Promise<number[][]> {
+  // 进行嵌入
   return await fetch(`${BASE}/embeddings`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${KEY}` },
@@ -45,8 +47,8 @@ async function loadKnowledgeBase(): Promise<Chunk[]> {
 }
 
 export async function retrieve(question: string, k?: number): Promise<Array<Chunk & { score: number }>> {
-  let cache: Chunk[] | null = await loadKnowledgeBase();
-  const chunks: Chunk[] = cache;
+  // 根据向量化的cosine值输出Top3
+  const chunks: Chunk[] = await loadKnowledgeBase();
   const [qVec, ...cVecs] = (await embed([question, ...chunks.map((c) => c.text)]));
   const ranked = chunks
     .map((c, i) => ({ ...c, score: cosine(qVec, cVecs[i]) }))
