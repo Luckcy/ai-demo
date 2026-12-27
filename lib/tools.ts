@@ -49,11 +49,11 @@ export const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = [
   },
 ];
 
-export async function executeTool(name: string, args: string): Promise<unknown> {
+export async function executeTool(name: string, args: string, topK?: number): Promise<unknown> {
   switch (name) {
     case "search_knowledge":
-      const { query, topK } = JSON.parse(args);
-      return retrieve(query, topK);
+      const { query, topK: modelTopK } = JSON.parse(args);
+      return retrieve(query, topK ?? modelTopK);
     case "get_weather":
       return {
         temperature: 20,

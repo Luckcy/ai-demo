@@ -11,12 +11,12 @@ export async function POST(request: Request) {
   if (!process.env.DEEPSEEK_API_KEY) {
     return Response.json({ error: "DEEPSEEK_API_KEY 未配置" }, { status: 500 });
   }
-  const { messages } = await request.json();
+  const { messages, topK } = await request.json();
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
     return Response.json({ error: "question 必填" }, { status: 400 });
   }
   try {
-    const hits = (await retrieve(messages[messages.length - 1].content, 3));
+    const hits = (await retrieve(messages[messages.length - 1].content, topK));
     const context = hits.map(chunk => `[${chunk.id}] ${chunk.text}`).join("\n\n");
     const completion = await openai.chat.completions.create({
       messages: [{ role: "system", content: `只根据下面的资料回答，资料中没有的信息回答“资料未提及”，不要编造。\n\n${context}` }, ...messages],

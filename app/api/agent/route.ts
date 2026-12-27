@@ -9,7 +9,7 @@ const openai = new OpenAI({
 
 const MAX_ROUNDS = 5;
 
-async function send_messages(messages: any, steps: ToolStep[] = []) {
+async function send_messages(messages: any, topK: number, steps: ToolStep[] = []) {
   const request = await openai.chat.completions.create({
     messages,
     model: process.env.DEEPSEEK_MODEL || "deepseek-flash",
@@ -23,7 +23,7 @@ async function send_messages(messages: any, steps: ToolStep[] = []) {
   messages.push(response)
   for (const toolCall of response.tool_calls) {
     if (toolCall.type !== "function") continue;
-    const toolResult: any = await executeTool(toolCall.function.name, toolCall.function.arguments);
+    const toolResult: any = await executeTool(toolCall.function.name, toolCall.function.arguments, topK);
     messages.push({
       "role": "tool",
       "content": JSON.stringify(toolResult),
@@ -32,7 +32,7 @@ async function send_messages(messages: any, steps: ToolStep[] = []) {
     steps.push({ round: steps.length + 1, tool: toolCall.function.name, args: toolCall.function.arguments, result: JSON.stringify(toolResult) });
   }
   if (steps.length < MAX_ROUNDS) {
-    return send_messages(messages, steps);
+    return send_messages(messages, topK, steps);
   } else {
     return { answer: response.content ?? `已达到最大工具调用次数（${MAX_ROUNDS}），未能得出结论。`, steps };
   }
@@ -41,12 +41,12 @@ export async function POST(request: Request) {
   if (!process.env.DEEPSEEK_API_KEY) {
     return Response.json({ error: "DEEPSEEK_API_KEY 未配置" }, { status: 500 });
   }
-  const { messages } = await request.json();
+  const { messages, topK } = await request.json();
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
     return Response.json({ error: "messages 必填" }, { status: 400 });
   }
   try {
-    const response = await send_messages(messages);
+    const response = await send_messages(messages, topK);
     // 周一~周三：Agent 循环，成功时返回 { answer, steps }
     //   1. chat.completions.create({ model, messages, tools })
     //   2. 没有 tool_calls → 跳出循环，answer = message.content
