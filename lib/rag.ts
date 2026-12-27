@@ -6,7 +6,7 @@ const BASE = (process.env.DEEPSEEK_BASE_URL || "").trim().replace(/\/+$/, "");
 const KEY = (process.env.DEEPSEEK_API_KEY || "").trim();
 export function chunkDocument(text: string, source: string): Chunk[] {
   // 文件切分
-  const MAX = 200;
+  const MAX = 500;
   let buffer = "";
   let chunks: Chunk[] = [];
   for (const p of text.split(/\n\s*\n/)) {

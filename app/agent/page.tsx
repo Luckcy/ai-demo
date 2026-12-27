@@ -24,7 +24,7 @@ export default function AgentPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          messages: history, topK: 2
+          messages: history, topK: 3
         }),
       })
 
