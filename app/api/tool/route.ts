@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     try {
         const response = await send_messages(messages);
         console.log("send_messages executed successfully" + JSON.stringify(response.tool_calls));
-        if (!response.tool_calls || !response.tool_calls?.filter(t => t.type === "function")) {
+        if (!response.tool_calls?.length) {
             // 没有触发工具
             return Response.json(response, { status: 200 });
         }

@@ -1,28 +1,27 @@
-import { link } from "fs";
-
-const steps = [
+const features = [
   {
-    day: "Day 1",
-    title: "环境与第一个页面",
-    detail: "跑通项目、改首页、完成首次提交",
-  },
-  {
-    day: "Day 2",
+    tag: "Week 1",
     title: "流式对话",
-    detail: "写 /api/chat，接通 DeepSeek，逐字输出",
+    detail: "/api/chat 用 ReadableStream 逐段输出，前端边收边渲染",
     link: "/chat",
   },
   {
-    day: "Day 3",
-    title: "多轮对话",
-    detail: "messages 历史、loading、错误处理",
+    tag: "Week 1",
+    title: "工具调用",
+    detail: "手写两轮 Function Calling：模型要调 get_weather，回填结果后再生成",
+    link: "/tool",
+  },
+  {
+    tag: "Week 2",
+    title: "RAG 问答",
+    detail: "制度文档切块 + embedding + cosine top-3，答案附引用来源",
     link: "/rag",
   },
   {
-    day: "Day 4",
-    title: "工具调用",
-    detail: "手写 agent loop，完成 function calling",
-    link: "/tool",
+    tag: "Week 3",
+    title: "最小 Agent",
+    detail: "模型自选 search_knowledge / get_weather，最多 5 轮工具调用，展示工具轨迹",
+    link: "/agent",
   },
 ];
 
@@ -34,11 +33,11 @@ export default function Home() {
   return (
     <main className="page">
       <section className="hero">
-        <p className="eyebrow">第 1 周 · 2026-11-30 起</p>
-        <h1>AI 应用练习</h1>
+        <p className="eyebrow">ai-demo · Next.js 16</p>
+        <h1>从流式对话到最小 Agent</h1>
         <p className="lede">
-          Next.js 16 + DeepSeek，从流式对话到工具调用。这个模板只搭骨架，
-          聊天功能留给你在 Day 2 亲手写。
+          不引框架、不引向量库：流式对话 → Function Calling → RAG → 手写工具循环，
+          每一步都自己实现一遍。
         </p>
         <div className="actions">
           <a className="button primary" href="/api/health">
@@ -46,11 +45,11 @@ export default function Home() {
           </a>
           <a
             className="button"
-            href="https://platform.deepseek.com"
+            href="https://github.com/Luckcy/ai-demo"
             target="_blank"
             rel="noreferrer"
           >
-            申请 API Key
+            查看源码
           </a>
         </div>
       </section>
@@ -58,36 +57,37 @@ export default function Home() {
       <section className="status">
         <div>
           <span className={hasKey ? "dot ok" : "dot warn"} />
-          <strong>DeepSeek API Key</strong>
+          <strong>模型 API Key（DEEPSEEK_API_KEY）</strong>
         </div>
         <p>
           {hasKey
-            ? "已配置。Day 2 可以直接在 /api/chat 里使用。"
-            : "未配置。复制 .env.local.example 为 .env.local，填入 Key 后重启 dev。"}
+            ? "已配置，可以直接访问下面四个入口。"
+            : "未配置。复制 .env.local.example 为 .env.local，填入 Key 后重启 npm run dev。"}
         </p>
       </section>
 
       <section className="grid">
-        {steps.map((step) => (
-          <article className="card" key={step.day}>
-            <a href={step.link || '#'} className="card-link" >
-              <span className="tag">{step.day}</span>
-              <h2>{step.title}</h2>
-              <p>{step.detail}</p>
+        {features.map((feature) => (
+          <article className="card" key={feature.title}>
+            <a href={feature.link} className="card-link">
+              <span className="tag">{feature.tag}</span>
+              <h2>{feature.title}</h2>
+              <p>{feature.detail}</p>
             </a>
           </article>
         ))}
       </section>
 
       <section className="notes">
-        <h2>今天先做三件事</h2>
+        <h2>四条链路的分工</h2>
         <ol>
-          <li>运行 npm run dev，打开 localhost:3000，确认页面正常。</li>
-          <li>复制 .env.local.example 为 .env.local，填入 DeepSeek Key，重启。</li>
-          <li>git init，完成第一次 commit。</li>
+          <li>/api/rag：流程固定，每次都先检索 top-3 再交给模型生成。</li>
+          <li>/api/agent：把检索包成工具，由模型自己决定查不查、查几次、query 怎么写。</li>
+          <li>/api/tool：最小 Function Calling 演示，只挂一个 mock 天气工具。</li>
+          <li>设计细节见 docs/rag-design.md，完整复盘见 README。</li>
         </ol>
         <p className="hint">
-          详细安排见 study-plan/week1-plan-2026-11-30.md
+          环境变量沿用 DEEPSEEK_* 命名，当前实际调用智谱 GLM-5.3-Flash 与 embedding-3。
         </p>
       </section>
     </main>
