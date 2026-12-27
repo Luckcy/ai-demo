@@ -1,132 +1,137 @@
 # ai-demo
 
-第 1 周练习项目：Next.js 16 + 智谱FGLM-5.3-FLash，从流式对话到工具调用。
-- `/chat` 流式对话
-- `/tool` 手写Function Calling进行两轮调用+天气tool
+从 0 手写的 AI 应用练习项目：不引框架、不引向量库，依次实现 **流式对话 → Function Calling → RAG → 最小 Agent**。
 
-> 这个仓库刻意只搭了骨架：首页、健康检查接口、环境变量。聊天功能留给你在 Day 2 亲手实现。
+- 技术文章：[RAG 到 Agent 的最小实现：工具让模型自己选路](https://juejin.cn/post/7722873224531820553)
+- 仓库：GitHub [Luckcy/ai-demo](https://github.com/Luckcy/ai-demo) ｜ Gitee [luckcy1/ai-demo](https://gitee.com/luckcy1/ai-demo)
 
-## 环境要求
+## 功能
 
-- Node.js >= 20（当前机器 v24.22.1）
-- npm
+| 能力 | 页面 | 接口 | 说明 |
+|---|---|---|---|
+| 流式对话 | `/chat` | `POST /api/chat` | `ReadableStream` 逐段返回，前端 `getReader()` 累加渲染 |
+| 工具调用 | `/tool` | `POST /api/tool` | 手写两轮 Function Calling：模型要调 `get_weather`（mock）→ 回填 tool 消息 → 二轮生成回答 |
+| RAG 问答 | `/rag` | `POST /api/rag` | 固定先检索 top-3，塞进 system prompt 作答，返回 `answer` + `sources`（引用来源折叠区） |
+| 最小 Agent | `/agent` | `POST /api/agent` | 同一套工具交给模型自选：`search_knowledge`（包 `retrieve()`）+ `get_weather`，最多 5 轮工具调用，返回 `answer` + `steps`（页面显示工具轨迹） |
+| 健康检查 | `/` | `GET /api/health` | 返回 `ok` 与 Key 是否已配置 |
+
+`/api/rag` 流程固定、每次必检索；`/api/agent` 由模型自己决定查不查、查几次、query 和 topK 怎么传。
+
+## 技术栈
+
+- Next.js 16（App Router）+ React 19 + TypeScript 5
+- `openai` SDK（OpenAI 兼容协议）；当前实际调用 **智谱 GLM-5.3-Flash**（对话）与 **embedding-3**（向量）
+- 知识库：`knowledge/*.md` 3 份制度文档（差旅 / 年假 / 考勤IT），首次检索时内存切分为 10 个 chunk（目标 ≤500 字、相邻块尾部重叠 100 字），手写 `cosine()` 暴力检索
+- 无数据库、无向量库、无 LangChain
 
 ## 快速开始
 
+环境要求：Node.js >= 20、npm。
+
 ```bash
-npm install
+cp .env.local.example .env.local   # 然后填入 API Key
+npm install                        # 慢的话加 --registry=https://registry.npmmirror.com
 npm run dev
 ```
 
-打开 http://localhost:3000 。
+打开 http://localhost:3000 ，访问 `/api/health` 确认 `deepseekConfigured: true`。
 
-安装慢就用镜像：
+环境变量（沿用 `DEEPSEEK_*` 命名，实际接的是智谱；换平台只改这三项）：
 
-```bash
-npm install --registry=https://registry.npmmirror.com
-```
+| 变量 | 作用 | 当前取值示例 |
+|---|---|---|
+| `DEEPSEEK_API_KEY` | API Key | 你自己的 Key（不要提交） |
+| `DEEPSEEK_BASE_URL` | OpenAI 兼容 baseURL | `https://open.bigmodel.cn/api/paas/v4/` |
+| `DEEPSEEK_MODEL` | 对话模型 | `GLM-5.3-Flash` |
 
-## 配置 DeepSeek
-
-1. 到 https://platform.deepseek.com 注册，创建 API Key，充值 10-20 元。
-2. 复制环境变量模板：
-
-```bash
-cp .env.local.example .env.local
-```
-
-3. 在 `.env.local` 里填入：
-
-```
-DEEPSEEK_API_KEY=sk-你的key
-```
-
-4. 重启 `npm run dev`，刷新首页，状态应变成「已配置」。
-
-验证接口：http://localhost:3000/api/health
+注意：向量模型名 `embedding-3` 写死在 `lib/rag.ts` 里，换供应商时要一起改。`.env.local` 已在 `.gitignore` 中，模板里的占位值仅为示例。
 
 ## 目录结构
 
 ```
 app/
-  layout.tsx            根布局
-  page.tsx              首页（Server Component）
-  globals.css           全局样式
-  api/health/route.ts   健康检查（Route Handler 示例）
-  app/chat/page.tsx
-  app/tool/page.tsx
-  app/api/chat/route.ts
-  app/api/tool/route.ts
-.env.local.example      环境变量模板
+  page.tsx                  首页
+  chat/page.tsx             流式对话
+  tool/page.tsx             Function Calling 两轮调用
+  rag/page.tsx              RAG 问答 + 引用来源
+  agent/page.tsx            Agent 问答 + 工具轨迹
+  api/chat/route.ts         流式对话接口
+  api/tool/route.ts          Function Calling 接口
+  api/rag/route.ts           RAG 接口
+  api/agent/route.ts         Agent 循环接口
+  api/health/route.ts        健康检查
+lib/
+  rag.ts                    切分、embedding、cosine 检索与 retrieve()
+  tools.ts                  工具定义与 executeTool：search_knowledge / get_weather
+knowledge/                  知识库语料（差旅、年假、考勤IT）
+docs/rag-design.md          RAG 方案设计：架构图、选型表、拒答策略、已知限制
+code.dockerfile             Docker 多阶段构建（本地构建通过，尚未实际部署）
+.env.local.example          环境变量模板
 ```
 
-## 本周任务
+## 架构
 
-- [ ] Day 1（11/30）：跑通项目、改首页、首次提交
-- [ ] Day 2（12/1）：写 `app/api/chat/route.ts`，接通 DeepSeek，流式输出
-- [ ] Day 3（12/2）：多轮对话、loading、错误处理
-- [ ] Day 4（12/3）：手写 function calling（agent loop）
-- [ ] Day 5（12/4）：最小 UI + 部署
+```mermaid
+flowchart LR
+  subgraph UI ["浏览器页面（Client Components）"]
+    C["/chat"]
+    T["/tool"]
+    R["/rag"]
+    A["/agent"]
+  end
 
-详细计划：`../study-plan/week1-plan-2026-11-30.md`
+  subgraph API ["Route Handlers（force-dynamic）"]
+    CH["/api/chat<br/>流式输出"]
+    TO["/api/tool<br/>两轮工具调用"]
+    RA["/api/rag<br/>必检索 top-3"]
+    AG["/api/agent<br/>手写工具循环，最多 5 轮"]
+  end
+
+  LLM["OpenAI 兼容接口<br/>GLM-5.3-Flash / embedding-3"]
+  RAGLIB["lib/rag.ts<br/>切分 → embedding → cosine top-k"]
+  TOOLS["lib/tools.ts<br/>search_knowledge / get_weather"]
+
+  C --> CH --> LLM
+  T --> TO --> LLM
+  R --> RA --> LLM
+  A --> AG --> LLM
+  RA --> RAGLIB --> LLM
+  AG --> TOOLS
+  TOOLS --> RAGLIB
+```
+
+更细的 RAG 架构图与每个环节的选型理由见 [docs/rag-design.md](docs/rag-design.md)。
+
+## 验收情况
+
+- `/api/rag` 制度问答 5/5：工龄 12 年 → 10 天；满 12 年 + 病假 3 个月 → 不享受当年年假；住宿超标 → 个人自付；未休年假补偿 → 300% 计算基数；语料外问题 → 回答「资料未提及」不编造。
+- `/api/agent` 复合题 3/3：满 12 年 + 病假 3 个月年假判断 + 武汉天气（search + weather）；迟到扣款上限 + 住宿超标（两次 search、不调 weather）；住宿上限 + 天气。拒答回归通过。
+- `/chat` 流式输出、`/tool` 工具调用在本地和临时公网地址（SSH 隧道，手机 4G）均验证通过。
+
+## 已知限制
+
+详见 [docs/rag-design.md](docs/rag-design.md) 第 3 节，要点：
+
+1. `knowledgeCache` 无 TTL：修改 `knowledge/*.md` 后必须重启 dev server 才生效。
+2. 向量不缓存：每次 `retrieve()` 都把「问题 + 全部 chunk 文本（约 4100 字）」重新送一次 `/embeddings`。
+3. 无分数阈值：top-k 永远凑满，拒答完全依赖 system prompt 约束。
+4. 切分无超长保护：单段超过 500 字会整段成块（实测 `差旅#2` 931 字、`考勤IT#2` 1187 字）。
+5. 内存态单进程：多实例或 Serverless 下各自加载语料、各自现算向量。
+6. 不同 query 之间的 cosine 分数不可比。
+7. 条款编号、数字（「第六条」「261 天」）等字面匹配弱，需要时补混合检索。
 
 ## 常见问题
 
 **端口被占用**
 
 ```bash
-npm run dev -- -p 3001
+npm run dev -- -p 3005
 ```
 
-**改了 .env.local 不生效**
+**改了 `.env.local` 不生效**
 
-环境变量只在启动时读取，改完必须重启 dev。
+环境变量只在启动时读取，改完必须重启 dev server。
 
-**首页一直显示未配置**
+**`/api/health` 显示未配置**
 
 确认文件名是 `.env.local`（不是 `.env.local.txt`），Key 前后没有空格。
-
-**Day 2 写接口时找不到模块**
-
-Route Handler 文件路径必须是 `app/api/chat/route.ts`，导出的函数名是 `GET` / `POST`。
-
-```mermaid
-flowchart LR
-  subgraph 浏览器端
-    UI["/chat 页面<br/>useState 存 messages / input / loading"] --> F["fetch(/api/chat)<br/>body: { messages: history }"]
-  end
-  subgraph 服务端
-    R["POST /api/chat<br/>force-dynamic"] --> K{"DEEPSEEK_API_KEY 存在？"}
-    K -->|"否"| E1["500 未配置"]
-    K -->|"是"| M["openai.chat.completions.create<br/>stream: true"]
-    M --> W["ReadableStream<br/>TextEncoder 逐段 enqueue"]
-  end
-  F -->|"POST JSON"| R
-  M -.->|"上游 401 / 429 / 异常"| E2["JSON 错误响应<br/>前端 throw 并显示"]
-  W -->|"text/plain 流"| D["res.body.getReader()<br/>TextDecoder 解码"]
-  D --> U["answer 累加<br/>setMessages 刷新气泡"]
-```
-
-**Day 4 手写Function Calling**
-```mermaid
-flowchart TD
-  U["用户：武汉天气怎么样"] --> A["首轮 create<br/>messages + tools"]
-  A --> B{"tool_calls 里有 function？"}
-  B -->|"没有"| C["直接返回 content<br/>普通对话路径"]
-  B -->|"有"| D["JSON.parse(arguments)<br/>runTool 执行"]
-  D --> E["push assistant + tool_calls"]
-  E --> F["push role:tool + tool_call_id"]
-  F --> G["第二轮 create"]
-  G --> H["返回最终回答"]
-```
-
-**Day 5 部署**
-npm run build
-npm start
-
-# SSH 隧道
-ssh -R 80:localhost:3000 nokey@localhost.run
-如果 localhost.run 连不上或很慢，换 pinggy，效果一样
-ssh -p 443 -R0:localhost:3000 a.pinggy.io
-
-Docker:本地构建通过，尚未实际部署
